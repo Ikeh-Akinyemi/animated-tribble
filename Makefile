@@ -1,59 +1,72 @@
-.PHONY: setup install-deps install-browsers run-demo analyze fill-form clean
+.PHONY: setup install-deps install-browsers run-demo run-web-demo analyze fill-form test-local-form serve-form test test-cli test-web clean
 
 # Setup everything
 setup: install-deps install-browsers
-	@echo "✅ Setup complete! Set your OPENAI_API_KEY and run 'make run-demo'"
 
 # Install Go dependencies
 install-deps:
-	@echo "📦 Installing Go dependencies..."
 	go mod tidy
 
 # Install Playwright browsers
 install-browsers:
-	@echo "🌐 Installing Playwright browsers..."
 	go run github.com/playwright-community/playwright-go/cmd/playwright@v0.4901.0 install --with-deps
 
-# Run demo (analyze Hacker News)
+# Run CLI demo (analyze Hacker News)
 run-demo:
-	@echo "🚀 Running demo - analyzing Hacker News..."
-	go run cli_main.go -url="https://news.ycombinator.com" -action="analyze" -headless=false
+	go run cmd/cli/main.go -url="https://news.ycombinator.com" -action="analyze" -headless=false
 
-# Analyze a specific URL
+# Run web agent library demo
+run-web-demo:
+	go run main.go
+
+# Analyze a specific URL (CLI)
 analyze:
 	@if [ -z "$(URL)" ]; then \
-		echo "❌ Please provide a URL: make analyze URL=https://example.com"; \
+		echo "Please provide a URL: make analyze URL=https://example.com"; \
 	else \
-		echo "🔍 Analyzing $(URL)..."; \
-		go run cli_main.go -url="$(URL)" -action="analyze" -headless=false; \
+		go run cmd/cli/main.go -url="$(URL)" -action="analyze" -headless=false; \
 	fi
 
-# Fill a form (example)
+# Fill a form (CLI)
 fill-form:
 	@if [ -z "$(URL)" ]; then \
-		echo "❌ Please provide a URL and form data:"; \
+		echo "Please provide URL and form data:"; \
 		echo "make fill-form URL=https://httpbin.org/forms/post DATA='name=John Doe,email=john@example.com'"; \
 	else \
-		echo "📝 Filling form at $(URL)..."; \
-		go run cli_main.go -url="$(URL)" -action="fill-form" -form-data="$(DATA)" -headless=false; \
+		go run cmd/cli/main.go -url="$(URL)" -action="fill-form" -form-data="$(DATA)" -headless=false; \
 	fi
+
+# Start local server and test with our HTML form
+serve-form:
+	@echo "Starting local server on port 8080..."
+	@echo "Test form available at: http://localhost:8080/test-form.html"
+	@echo "Press Ctrl+C to stop"
+	python3 -m http.server 8080 2>/dev/null || python -m SimpleHTTPServer 8080
+
+# Test local form with CLI
+test-local-form:
+	@echo "Testing local form with CLI..."
+	@echo "Make sure to run 'make serve-form' in another terminal first"
+	go run cmd/cli/main.go -url="http://localhost:8080/index.html" -action="fill-form" -form-data="name=John Doe,email=john@example.com,message=Test message,category=general" -headless=false
+
+# Test local form with file:// URL
+test-form-file:
+	@echo "Testing form with file:// URL..."
+	go run cmd/cli/main.go -url="file://$(PWD)/index.html" -action="fill-form" -form-data="name=John Doe,email=john@example.com,message=Test message,category=general" -headless=false
+
+# Run all tests
+test:
+	go test ./...
+
+# Test CLI
+test-cli:
+	go test ./cmd/cli/
+
+# Test web agent
+test-web:
+	go test .
 
 # Clean up generated files
 clean:
-	@echo "🧹 Cleaning up..."
 	rm -f *.png *.jpg *.jpeg
 	go clean
-
-# Show help
-help:
-	@echo "Web Interaction Agent - Available Commands:"
-	@echo ""
-	@echo "  setup          - Install dependencies and browsers"
-	@echo "  run-demo       - Run demo analyzing Hacker News"
-	@echo "  analyze        - Analyze a webpage: make analyze URL=https://example.com"
-	@echo "  fill-form      - Fill a form: make fill-form URL=https://example.com DATA='name=John,email=john@test.com'"
-	@echo "  clean          - Remove generated files"
-	@echo "  help           - Show this help message"
-	@echo ""
-	@echo "Environment variables:"
-	@echo "  OPENAI_API_KEY - Required for AI functionality"

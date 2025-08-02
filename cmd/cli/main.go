@@ -194,41 +194,89 @@ Only suggest fields that can be filled with the available data.`, formHTML, form
 		}
 	}
 
-	// Simple form filling based on common patterns
-	for key, value := range formData {
-		selectors := []string{
-			fmt.Sprintf(`input[name="%s"]`, key),
-			fmt.Sprintf(`input[id="%s"]`, key),
-			fmt.Sprintf(`textarea[name="%s"]`, key),
-			fmt.Sprintf(`select[name="%s"]`, key),
-		}
-
-		filled := false
-		for _, selector := range selectors {
-			if count, _ := page.Locator(selector).Count(); count > 0 {
-				err := page.Locator(selector).Fill(value)
-				if err == nil {
-					fmt.Printf("✅ Filled %s with: %s\n", key, value)
-					filled = true
-					break
-				}
+	fmt.Println("\n=== FILLING FORM ===")
+		// Loop through the provided data and fill the form
+		for key, value := range formData {
+			err := fillField(page, key, value)
+			if err != nil {
+				fmt.Printf("⚠️  %s\n", err)
 			}
 		}
 
-		if !filled {
-			fmt.Printf("⚠️  Could not find field for: %s\n", key)
-		}
-	}
-
-	// Take screenshot after filling
-	screenshot, err := page.Screenshot()
-	if err == nil {
-		err = os.WriteFile("form_filled.png", screenshot, 0644)
+		// Take screenshot after filling
+		screenshot, err := page.Screenshot()
 		if err == nil {
-			fmt.Println("\n📸 Screenshot saved as 'form_filled.png'")
+			err = os.WriteFile("form_filled.png", screenshot, 0644)
+			if err == nil {
+				fmt.Println("\n📸 Screenshot saved as 'form_filled.png'")
+			}
+		}
+
+		return nil
+}
+
+// fillField: helper function to handle different field types
+func fillField(page playwright.Page, key, value string) error {
+	// A more comprehensive list of selectors to find the field by name, id, or placeholder
+	selectors := []string{
+		fmt.Sprintf(`[name="%s"]`, key),
+		fmt.Sprintf(`[id="%s"]`, key),
+		fmt.Sprintf(`[placeholder*="%s" i]`, key), // Case-insensitive placeholder search
+	}
+
+	var locator playwright.Locator
+	found := false
+
+	// Find the first matching and visible locator
+	for _, selector := range selectors {
+		l := page.Locator(selector)
+		if count, _ := l.Count(); count > 0 {
+			locator = l.First() // Use the first match
+			if isVisible, _ := locator.IsVisible(); isVisible {
+				found = true
+				break
+			}
 		}
 	}
 
+	if !found {
+		return fmt.Errorf("could not find a visible field for: %s", key)
+	}
+
+	rawTagName, err := locator.Evaluate("el => el.tagName", nil)
+	if err != nil {
+		return fmt.Errorf("could not evaluate tag name for field '%s': %w", key, err)
+	}
+
+	tagName, ok := rawTagName.(string)
+	if !ok {
+		return fmt.Errorf("could not convert tag name to string for field '%s'", key)
+	}
+
+
+	switch tagName {
+	case "INPUT", "TEXTAREA":
+		inputType, _ := locator.GetAttribute("type")
+		if inputType == "checkbox" || inputType == "radio" {
+			err = locator.Check()
+		} else {
+			err = locator.Fill(value)
+		}
+	case "SELECT":
+		// Use SelectOption for dropdowns. This selects by the option's 'value' attribute.
+		_, err = locator.SelectOption(playwright.SelectOptionValues{
+			Values: &[]string{value},
+		})
+	default:
+		// Default to Fill for any other case, though it may not work
+		err = locator.Fill(value)
+	}
+
+	if err != nil {
+		return fmt.Errorf("could not fill field '%s': %w", key, err)
+	}
+
+	fmt.Printf("✅ Filled %s with: %s\n", key, value)
 	return nil
 }
 

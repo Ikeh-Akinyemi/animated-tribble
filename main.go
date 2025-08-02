@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/playwright-community/playwright-go"
@@ -257,7 +258,8 @@ Form HTML:
 Available data to fill:
 %s
 
-Provide a JSON response with the strategy for filling each field:
+You must respond with ONLY valid JSON, no markdown, no code blocks, no explanations. Just the raw JSON:
+
 {
   "fields": [
     {
@@ -275,6 +277,7 @@ Only include fields that can be filled with the available data.`, formHTML, mapT
 		prompt,
 		ai.WithModel(wa.model),
 		ai.WithMaxOutputTokens(800),
+		ai.WithResponseFormat(&api.ResponseFormat{Type: "json"}),
 	)
 	if err != nil {
 		return &TaskResult{
@@ -301,16 +304,28 @@ Only include fields that can be filled with the available data.`, formHTML, mapT
 		}
 	}
 
+	// Clean up response text - remove markdown code blocks if present
+	responseText = strings.TrimSpace(responseText)
+	if strings.HasPrefix(responseText, "```json") {
+		responseText = strings.TrimPrefix(responseText, "```json")
+		responseText = strings.TrimSuffix(responseText, "```")
+		responseText = strings.TrimSpace(responseText)
+	} else if strings.HasPrefix(responseText, "```") {
+		responseText = strings.TrimPrefix(responseText, "```")
+		responseText = strings.TrimSuffix(responseText, "```")
+		responseText = strings.TrimSpace(responseText)
+	}
+
+	// Try to parse JSON from AI response
 	if err := json.Unmarshal([]byte(responseText), &strategy); err != nil {
-		return &TaskResult{
-			Success:   false,
-			Message:   fmt.Sprintf("Failed to parse AI strategy: %v", err),
-			Timestamp: time.Now(),
-		}, err
+		// If JSON parsing fails, fall back to simple form filling
+		log.Printf("Warning: Could not parse AI strategy as JSON, using fallback method: %v", err)
+		return wa.fallbackFormFilling(page, formData, responseText)
 	}
 
 	// Fill the form based on AI strategy
 	for _, field := range strategy.Fields {
+		var err error
 		switch field.Action {
 		case "fill":
 			err = page.Locator(field.Selector).Fill(field.Value)
@@ -324,6 +339,8 @@ Only include fields that can be filled with the available data.`, formHTML, mapT
 		
 		if err != nil {
 			log.Printf("Warning: failed to fill field %s: %v", field.Selector, err)
+		} else {
+			fmt.Printf("Successfully executed %s action on %s with value: %s\n", field.Action, field.Selector, field.Value)
 		}
 	}
 
@@ -333,18 +350,70 @@ Only include fields that can be filled with the available data.`, formHTML, mapT
 		log.Printf("Warning: failed to take screenshot: %v", err)
 	}
 
-	// Extract text from the response for the final result
-	var finalResponseText string
-	if len(response.Content) > 0 {
-		if textBlock, ok := response.Content[0].(*api.TextBlock); ok {
-			finalResponseText = textBlock.Text
+	return &TaskResult{
+		Success:     true,
+		Message:     "Form filled successfully using AI strategy",
+		Data:        responseText,
+		Screenshot:  fmt.Sprintf("data:image/png;base64,%s", screenshot),
+		Timestamp:   time.Now(),
+	}, nil
+}
+
+// fallbackFormFilling provides a simple fallback when AI JSON parsing fails
+func (wa *WebAgent) fallbackFormFilling(page playwright.Page, formData map[string]string, aiResponse string) (*TaskResult, error) {
+	fmt.Println("Using fallback form filling strategy...")
+	
+	// Simple form filling based on common patterns
+	for key, value := range formData {
+		selectors := []string{
+			fmt.Sprintf(`input[name="%s"]`, key),
+			fmt.Sprintf(`input[id="%s"]`, key),
+			fmt.Sprintf(`textarea[name="%s"]`, key),
+			fmt.Sprintf(`select[name="%s"]`, key),
+			fmt.Sprintf(`select[id="%s"]`, key),
 		}
+
+		filled := false
+		for _, selector := range selectors {
+			if count, _ := page.Locator(selector).Count(); count > 0 {
+				var err error
+				// Check if it's a select element
+				if strings.Contains(selector, "select") {
+					_, err = page.Locator(selector).SelectOption(playwright.SelectOptionValues{
+						Values: &[]string{value},
+					})
+					if err == nil {
+						fmt.Printf("Selected %s with: %s\n", key, value)
+						filled = true
+						break
+					}
+				} else {
+					// Regular input/textarea
+					err = page.Locator(selector).Fill(value)
+					if err == nil {
+						fmt.Printf("Filled %s with: %s\n", key, value)
+						filled = true
+						break
+					}
+				}
+			}
+		}
+
+		if !filled {
+			fmt.Printf("Could not find field for: %s\n", key)
+		}
+	}
+
+	// Take screenshot after filling
+	screenshot, err := page.Screenshot()
+	if err != nil {
+		log.Printf("Warning: failed to take screenshot: %v", err)
 	}
 
 	return &TaskResult{
 		Success:     true,
-		Message:     "Form filled successfully using AI strategy",
-		Data:        finalResponseText,
+		Message:     "Form filled successfully using fallback strategy",
+		Data:        aiResponse,
 		Screenshot:  fmt.Sprintf("data:image/png;base64,%s", screenshot),
 		Timestamp:   time.Now(),
 	}, nil
@@ -396,6 +465,9 @@ func main() {
 			if err := json.Unmarshal([]byte(result.Data), &analysis); err == nil {
 				fmt.Printf("Summary: %s\n", analysis.Summary)
 				fmt.Printf("Main Content: %s\n", analysis.MainContent)
+			} else {
+				// If JSON parsing fails, just print the raw response
+				fmt.Printf("AI Response: %s\n", result.Data)
 			}
 		}
 	}
