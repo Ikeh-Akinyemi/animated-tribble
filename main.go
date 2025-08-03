@@ -205,7 +205,7 @@ Only suggest fields that can be filled with the available data.`, formHTML, form
 		if err == nil {
 			err = os.WriteFile("form_filled.png", screenshot, 0644)
 			if err == nil {
-				fmt.Println("\n📸 Screenshot saved as 'form_filled.png'")
+				fmt.Println("\nScreenshot saved as 'form_filled.png'")
 			}
 		}
 
