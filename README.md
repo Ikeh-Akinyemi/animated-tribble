@@ -19,11 +19,11 @@ A powerful web interaction agent built with Go that combines AI intelligence wit
 ```
 .
 ├── cmd
-│   └── cli
-│       ├── main.go       # Logic for the simple CLI tool
-│       └── main_test.go  # Tests for the CLI tool
-├── main.go               # Logic for the reusable WebAgent library and demo
-├── main_test.go          # Tests for the WebAgent library
+│   └── web
+│       ├── main.go       # Logic for the reusable WebAgent library and demo
+│       └── main_test.go  # Tests for the WebAgent library
+├── main.go               # Logic for the simple CLI tool
+├── main_test.go          # Tests for the CLI tool 
 ├── index.html            # Sample HTML form for local testing
 ├── Makefile              # Helper commands for installation, running, and testing
 ├── go.mod                # Go module definition
@@ -83,12 +83,12 @@ This project offers two ways to run the agent: as a simple CLI tool or as a demo
 
 ### 1\. Using the Command-Line Interface (CLI)
 
-The CLI tool is located in `cmd/cli/main.go` and is perfect for quick, one-off tasks.
+The CLI tool is located in root directory, `./main.go` and is perfect for quick, one-off tasks.
 
   * **Analyze a webpage:**
 
     ```bash
-    go run ./cmd/cli -action=analyze -url=https://news.ycombinator.com
+    go run main.go -action=analyze -url=https://news.ycombinator.com
     ```
 
   * **Fill a local web form:**
@@ -104,17 +104,17 @@ The CLI tool is located in `cmd/cli/main.go` and is perfect for quick, one-off t
     ```bash
     # Make sure to export your API key in the new terminal as well
     export OPENAI_API_KEY="your-api-key-here"
-    go run ./cmd/cli -action=fill-form \
+    go run main.go -action=fill-form \
       -url=http://localhost:8080/index.html \
       -form-data="name=John Doe,email=john@example.com,message=Hello Agent"
     ```
 
-### 2\. Using the WebAgent Library
+### 2\. Running the Advanced Library Demo
 
-The `main.go` file at the root demonstrates how to use the `WebAgent` as a reusable library in your own Go applications. It shows how to configure the agent, start it, call its methods (`AnalyzePage`, `FillForm`), and stop it gracefully.
+An example of the agent structured as a reusable library in your own Go applications can be found in cmd/web. It shows how to configure the agent, start it, call its methods (`AnalyzePage`, `FillForm`), and stop it gracefully.
 
   * **Run the library demonstration:**
-    This command will run the example tasks defined in the root `main.go` file.
+    This command will run the example tasks defined in the `./cmd/web/main.go` file.
     ```bash
     make run-web-demo
     ```
