@@ -39,7 +39,7 @@ fill-form:
 # Start local server and test with our HTML form
 serve-form:
 	@echo "Starting local server on port 8080..."
-	@echo "Test form available at: http://localhost:8080/test-form.html"
+	@echo "Test form available at: http://localhost:8080/index.html"
 	@echo "Press Ctrl+C to stop"
 	python3 -m http.server 8080 2>/dev/null || python -m SimpleHTTPServer 8080
 

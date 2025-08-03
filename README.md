@@ -1,152 +1,140 @@
 # Web Interaction Agent in Go
 
-A powerful web interaction agent built with Go that combines AI intelligence with browser automation to perform complex web tasks autonomously.
+A powerful web interaction agent built with Go that combines AI intelligence with browser automation to perform complex web tasks autonomously. This repository contains both a simple command-line interface (CLI) for quick tasks and a more structured, reusable `WebAgent` library.
+
+-----
 
 ## Features
 
-- **AI-Powered Analysis**: Uses Jetify AI SDK to intelligently analyze webpages
-- **Smart Form Filling**: Automatically fills forms using AI-guided strategies  
-- **Browser Automation**: Leverages Playwright for reliable cross-browser automation
-- **Screenshot Capture**: Takes screenshots for visual verification of actions
-- **Structured Results**: Returns detailed JSON results for all operations
+  - **AI-Powered Analysis**: Uses the Jetify AI SDK to intelligently analyze and summarize webpages.
+  - **Smart Form Filling**: Automatically identifies and fills web forms using AI-guided strategies.
+  - **Browser Automation**: Leverages Playwright for reliable, cross-browser automation.
+  - **Dual Implementation**: Provides both a straightforward CLI tool and a reusable Go library.
+  - **Comprehensive Testing**: Includes unit and integration tests to ensure reliability.
 
-## Prerequisites
-
-- Go 1.24 or higher
-- OpenAI API key
-- Internet connection for AI API calls
-
-## Installation
-
-1. Clone the repository:
-```bash
-git clone <repository-url>
-cd web-agent
-```
-
-2. Install Go dependencies:
-```bash
-go mod tidy
-```
-
-3. Install Playwright browsers:
-```bash
-go run github.com/playwright-community/playwright-go/cmd/playwright@v0.4901.0 install --with-deps
-```
-
-4. Set your OpenAI API key:
-```bash
-export OPENAI_API_KEY="your-api-key-here"
-```
-
-## Usage
-
-### Basic Example
-
-```bash
-go run main.go
-```
-
-### Custom Usage
-
-The agent supports two main operations:
-
-#### 1. Page Analysis
-Analyzes any webpage and extracts key information:
-```go
-result, err := agent.AnalyzePage("https://example.com")
-```
-
-#### 2. Form Filling
-Intelligently fills forms with provided data:
-```go
-formData := map[string]string{
-    "name": "John Doe",
-    "email": "john@example.com",
-}
-result, err := agent.FillForm("https://example.com/form", formData)
-```
-
-## Configuration
-
-The agent can be configured with various options:
-
-```go
-config := AgentConfig{
-    OpenAIKey:  "your-api-key",
-    Headless:   true,  // Run browser in headless mode
-    Timeout:    30 * time.Second,
-    MaxRetries: 3,
-}
-```
+-----
 
 ## Project Structure
 
 ```
-web-agent/
-├── main.go           # Main application logic
-├── go.mod           # Go module definition
-├── go.sum           # Go module checksums
-└── README.md        # This file
+.
+├── cmd
+│   └── cli
+│       ├── main.go       # Logic for the simple CLI tool
+│       └── main_test.go  # Tests for the CLI tool
+├── main.go               # Logic for the reusable WebAgent library and demo
+├── main_test.go          # Tests for the WebAgent library
+├── index.html            # Sample HTML form for local testing
+├── Makefile              # Helper commands for installation, running, and testing
+├── go.mod                # Go module definition
+├── go.sum                # Go module dependencies
+└── README.md             # This file
 ```
 
-## How It Works
+-----
 
-1. **Initialization**: The agent starts a Playwright browser instance and initializes the Jetify AI SDK
-2. **Page Navigation**: Uses Playwright to navigate to the target webpage
-3. **Content Extraction**: Extracts page content including HTML, text, and form elements
-4. **AI Analysis**: Sends extracted content to GPT-4 via Jetify AI SDK for intelligent analysis
-5. **Action Execution**: Performs actions based on AI recommendations (form filling, clicking, etc.)
-6. **Result Capture**: Takes screenshots and returns structured results
+## Prerequisites
 
-## Example Output
+  * Go 1.24 or higher
+  * An active OpenAI API key
+  * A stable internet connection
 
-```json
-{
-  "success": true,
-  "message": "Page analyzed successfully",
-  "data": "{\"summary\": \"Hacker News homepage showing top stories\", \"main_content\": \"Technology news and discussion platform\"}",
-  "timestamp": "2024-01-15T10:30:00Z"
-}
-```
+-----
+
+## Installation
+
+1.  **Clone the repository:**
+
+    ```bash
+    git clone https://github.com/IkehAkinyemi/draftdev-jetify.git
+    cd draftdev-jetify
+    ```
+
+2.  **Install Go dependencies:**
+
+    ```bash
+    go mod tidy
+    ```
+
+3.  **Install Playwright browsers and dependencies:**
+
+    ```bash
+    go run github.com/playwright-community/playwright-go/cmd/playwright@v0.4901.0 install --with-deps
+    ```
+
+4.  **Set your OpenAI API key:**
+    Create a file named `.env.local` in the root directory and add your key:
+
+    ```
+    OPENAI_API_KEY="your-api-key-here"
+    ```
+
+    Alternatively, you can export it in your terminal for the current session:
+
+    ```bash
+    export OPENAI_API_KEY="your-api-key-here"
+    ```
+
+-----
+
+## Usage
+
+This project offers two ways to run the agent: as a simple CLI tool or as a demonstration of the `WebAgent` library.
+
+### 1\. Using the Command-Line Interface (CLI)
+
+The CLI tool is located in `cmd/cli/main.go` and is perfect for quick, one-off tasks.
+
+  * **Analyze a webpage:**
+
+    ```bash
+    go run ./cmd/cli -action=analyze -url=https://news.ycombinator.com
+    ```
+
+  * **Fill a local web form:**
+    First, serve the included `index.html` file using the Makefile command:
+
+    ```bash
+    # This will start a server on http://localhost:8080
+    make serve-form
+    ```
+
+    Then, in a **new terminal**, run the form-filling command:
+
+    ```bash
+    # Make sure to export your API key in the new terminal as well
+    export OPENAI_API_KEY="your-api-key-here"
+    go run ./cmd/cli -action=fill-form \
+      -url=http://localhost:8080/index.html \
+      -form-data="name=John Doe,email=john@example.com,message=Hello Agent"
+    ```
+
+### 2\. Using the WebAgent Library
+
+The `main.go` file at the root demonstrates how to use the `WebAgent` as a reusable library in your own Go applications. It shows how to configure the agent, start it, call its methods (`AnalyzePage`, `FillForm`), and stop it gracefully.
+
+  * **Run the library demonstration:**
+    This command will run the example tasks defined in the root `main.go` file.
+    ```bash
+    make run-web-demo
+    ```
+
+-----
+
+## Makefile Commands
+
+The `Makefile` provides several shortcuts for common tasks:
+
+  * `make setup`: Installs all Go and Playwright dependencies.
+  * `make test`: Runs all unit and integration tests for the project.
+  * `make run-demo`: Runs the CLI tool to analyze Hacker News.
+  * `make run-web-demo`: Runs the `WebAgent` library demonstration.
+  * `make serve-form`: Starts a local web server for `index.html`.
+  * `make clean`: Removes generated screenshot files.
+
+-----
 
 ## Dependencies
 
-- [Jetify AI SDK](https://github.com/jetify-com/ai) - Unified AI interface for Go
-- [Playwright Go](https://github.com/playwright-community/playwright-go) - Browser automation
-- OpenAI GPT-4 - Language model for intelligent analysis
-
-## Contributing
-
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Add tests if applicable
-5. Submit a pull request
-
-## License
-
-This project is licensed under the MIT License - see the LICENSE file for details.
-
-## Troubleshooting
-
-### Common Issues
-
-1. **Browser installation fails**: 
-   - Ensure you have sufficient permissions
-   - Try running with `--with-deps` flag
-
-2. **OpenAI API errors**:
-   - Verify your API key is correct
-   - Check your OpenAI account has sufficient credits
-
-3. **Page loading timeout**:
-   - Increase the timeout value in configuration
-   - Check your internet connection
-
-### Support
-
-For issues and questions:
-- Check the [Jetify AI SDK documentation](https://github.com/jetify-com/ai)
-- Review [Playwright Go examples](https://github.com/playwright-community/playwright-go/tree/main/examples)
-- Open an issue in this repository
+  * **[Jetify AI SDK](https://github.com/jetify-com/ai)**: Unified AI interface for Go.
+  * **[Playwright Go](https://github.com/playwright-community/playwright-go)**: Powerful browser automation library.

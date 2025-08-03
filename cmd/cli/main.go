@@ -128,7 +128,6 @@ Keep your response concise and well-organized.`, url, title, content)
 	fmt.Printf("Title: %s\n", title)
 	fmt.Println("\n=== AI ANALYSIS ===")
 	
-	// Extract text from the response
 	if len(response.Content) > 0 {
 		if textBlock, ok := response.Content[0].(*api.TextBlock); ok {
 			fmt.Println(textBlock.Text)
@@ -148,7 +147,6 @@ Keep your response concise and well-organized.`, url, title, content)
 }
 
 func fillForm(page playwright.Page, model api.LanguageModel, formData map[string]string) error {
-	// Check if form exists
 	formExists, err := page.Locator("form").Count()
 	if err != nil || formExists == 0 {
 		return fmt.Errorf("no form found on the page")
@@ -174,7 +172,6 @@ Field: [CSS selector] -> Value: [value to fill]
 
 Only suggest fields that can be filled with the available data.`, formHTML, formatFormData(formData))
 
-	// Get AI strategy
 	response, err := ai.GenerateTextStr(
 		context.Background(),
 		prompt,
